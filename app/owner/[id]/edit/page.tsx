@@ -1,13 +1,11 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { getStore } from '@/lib/store.ts';
 import { CATEGORIES } from '@/lib/data.ts';
 import EditForm from './EditForm.tsx';
+import { requireOwnedProject } from '@/lib/owner-guard.ts';
 
 export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = getStore().projects.find((x) => x.id === id);
-  if (!p) notFound();
+  const { project: p } = await requireOwnedProject(id);
 
   return (
     <>

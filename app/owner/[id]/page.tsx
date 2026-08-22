@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { getStore } from '@/lib/store.ts';
 import { computeMetrics, rewardBreakdown, sourceBreakdown, formatYen } from '@/lib/metrics.ts';
 import { GAUGE_NOTE } from '@/lib/copy.ts';
+import { requireOwnedProject } from '@/lib/owner-guard.ts';
 
 /**
  * 実行者ダッシュボード（docs/phase1a/screens.md §4.7）
@@ -13,9 +12,7 @@ import { GAUGE_NOTE } from '@/lib/copy.ts';
  */
 export default async function Dashboard({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const store = getStore();
-  const p = store.projects.find((x) => x.id === id);
-  if (!p) notFound();
+  const { store, project: p } = await requireOwnedProject(id);
 
   const m = computeMetrics(p, store.interests, store.views, store.deliveries);
   const rewards = rewardBreakdown(p, store.interests);
@@ -152,6 +149,7 @@ export default async function Dashboard({ params }: { params: Promise<{ id: stri
       <div className="row">
         <Link className="btn" href={`/owner/${p.id}/report`}>需要検証レポート</Link>
         <Link className="btn sec" href={`/owner/${p.id}/export`}>本番CFへの転記用出力</Link>
+        <Link className="btn ghost" href={`/owner/${p.id}/log`}>運用ログ</Link>
         <Link className="btn ghost" href={`/p/${p.id}`}>公開ページ</Link>
       </div>
     </>

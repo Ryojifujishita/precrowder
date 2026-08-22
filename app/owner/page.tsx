@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getStore } from '@/lib/store.ts';
 import { computeMetrics } from '@/lib/metrics.ts';
 import type { ProjectStatus } from '@/lib/types.ts';
+import { getAuthedUser } from '@/lib/supabase/server.ts';
 
 export const metadata = { title: '実行者ダッシュボード' };
 
@@ -10,25 +11,26 @@ const STATUS_JA: Record<ProjectStatus, string> = {
   listed: '掲載中', launched: '本番公開中', closed: '終了',
 };
 
-/**
- * 実行者の案件一覧。
- *
- * ★ 認証は未実装。Supabase Auth を入れるまで、誰でも全案件が見える。
- *   本番では docs/phase1a/rls.md のとおり所有者のみに絞る。
- */
+/** 実行者の案件一覧。ログインユーザー自身の案件のみに絞る（app/owner/layout.tsx で認証済み前提）。 */
 export default async function OwnerList() {
   const store = getStore();
+  const user = await getAuthedUser();
+  const myProjects = store.projects.filter((p) => p.ownerId === user?.id);
 
   return (
     <>
       <h1>実行者ダッシュボード</h1>
 
-      <div className="notice">
-        <strong>認証は未実装です。</strong>
-        開発中のため、すべての案件が表示されます。本番では自分の案件のみに絞られます。
+      <div className="row">
+        <Link className="btn" href="/owner/new">新規プロジェクト作成</Link>
+        <Link className="btn ghost" href="/owner/me">マイページ</Link>
       </div>
 
-      {store.projects.map((p) => {
+      {myProjects.length === 0 && (
+        <p className="muted" style={{ marginTop: 16 }}>まだプロジェクトがありません。</p>
+      )}
+
+      {myProjects.map((p) => {
         const m = computeMetrics(p, store.interests, store.views, store.deliveries);
         return (
           <div className="card" key={p.id}>

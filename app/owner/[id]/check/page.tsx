@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { getStore, runCheckAndListIfPass } from '@/lib/store.ts';
+import { runCheckAndListIfPass } from '@/lib/store.ts';
 import { runQualityCheck } from '@/lib/quality.ts';
+import { requireOwnedProject } from '@/lib/owner-guard.ts';
 
 /**
  * 自動品質チェック結果（docs/mvp.md §3.6）
@@ -15,9 +15,7 @@ import { runQualityCheck } from '@/lib/quality.ts';
  */
 export default async function CheckPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const store = getStore();
-  const p = store.projects.find((x) => x.id === id);
-  if (!p) notFound();
+  const { store, project: p } = await requireOwnedProject(id);
 
   const record = runCheckAndListIfPass(store, id);
   // 表示用の内訳（項目ごとの ✓/✕）は runQualityCheck から取る。

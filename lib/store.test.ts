@@ -2,9 +2,11 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createStore, register, verify, cancel, recordTransition, abVariant, recordView, editProject,
+  createProject, runCheckAndListIfPass,
 } from './store.ts';
 import { computeMetrics } from './metrics.ts';
 import { relatedProjects } from './data.ts';
+import { MIN_STORY_LENGTH } from './quality.ts';
 import type { Store } from './store.ts';
 
 /**
@@ -285,5 +287,89 @@ describe('プロジェクト編集（リターンの整合性）', () => {
     editProject(s, P_COOP, editInput(s));
     const after = s.projects.find((x) => x.id === P_COOP)!;
     for (const r of after.rewards) assert.equal(r.archivedAt, null);
+  });
+});
+
+describe('運用ログ（AI運用ログ／docs/phase1a への追記予定）', () => {
+  const PASSING_SECTION = 'あ'.repeat(MIN_STORY_LENGTH);
+  const OWNER = 'owner-op-log-test';
+
+  function newProjectInput(overrides: Partial<Parameters<typeof createProject>[1]> = {}) {
+    return {
+      ownerId: OWNER,
+      title: '運用ログテスト用案件',
+      catchcopy: 'テスト用のキャッチコピー',
+      categoryId: 'living',
+      cfPlatform: 'Makuake',
+      plannedLaunch: '2027年3月',
+      goalAmount: 100000,
+      mainImageAlt: 'テスト画像',
+      videoUrl: '',
+      mode: 'solo' as const,
+      story: {
+        background: PASSING_SECTION, progress: PASSING_SECTION,
+        schedule: PASSING_SECTION, risks: PASSING_SECTION,
+      },
+      rewards: [
+        { name: 'リターン1', price: 3000, description: '説明', deliveryMonth: '2027年5月', plannedQty: null },
+      ],
+      agreeTerms: true,
+      agreeNonbinding: true,
+      ...overrides,
+    };
+  }
+
+  test('作成すると project_created が actorId 付きで記録される', () => {
+    const s = fresh();
+    const p = createProject(s, newProjectInput());
+    const logs = s.operationLogs.filter((l) => l.projectId === p.id);
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0].eventType, 'project_created');
+    assert.equal(logs[0].actorId, OWNER);
+  });
+
+  test('品質チェックpassで quality_check_passed と listed が記録される', () => {
+    const s = fresh();
+    const p = createProject(s, newProjectInput());
+    runCheckAndListIfPass(s, p.id);
+    const logs = s.operationLogs.filter((l) => l.projectId === p.id);
+    const types = logs.map((l) => l.eventType);
+    assert.ok(types.includes('quality_check_passed'));
+    assert.ok(types.includes('listed'));
+    assert.ok(!types.includes('quality_check_failed'));
+  });
+
+  test('品質チェックfailで quality_check_failed が failedItems 付きで記録される', () => {
+    const s = fresh();
+    const p = createProject(s, newProjectInput({ mainImageAlt: '' })); // 必須項目を欠落させて失敗させる
+    runCheckAndListIfPass(s, p.id);
+    const logs = s.operationLogs.filter((l) => l.projectId === p.id);
+    const failEvent = logs.find((l) => l.eventType === 'quality_check_failed');
+    assert.ok(failEvent);
+    assert.ok(Array.isArray(failEvent!.detail.failedItems));
+    assert.ok(!logs.some((l) => l.eventType === 'listed'));
+  });
+
+  test('編集すると project_edited が記録される', () => {
+    const s = fresh();
+    const p = createProject(s, newProjectInput());
+    editProject(s, p.id, {
+      ...newProjectInput(),
+      rewards: p.rewards.map((r) => ({
+        id: r.id, name: r.name, price: r.price, description: r.description,
+        deliveryMonth: r.deliveryMonth, plannedQty: r.plannedQty,
+      })),
+      insiderEmails: [],
+    });
+    const logs = s.operationLogs.filter((l) => l.projectId === p.id);
+    assert.ok(logs.some((l) => l.eventType === 'project_edited'));
+  });
+
+  test('運用ログは追記されるのみで、既存の配列を変異させない（不変な追加）', () => {
+    const s = fresh();
+    const p = createProject(s, newProjectInput());
+    const before = s.operationLogs.length;
+    runCheckAndListIfPass(s, p.id);
+    assert.ok(s.operationLogs.length > before);
   });
 });

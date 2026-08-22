@@ -1,6 +1,6 @@
 'use server';
 
-import { redirect } from 'next/navigation';
+import { redirect, notFound } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import {
   getStore, register, verify, cancel, changeReward, setConsent,
@@ -9,6 +9,7 @@ import {
 } from '@/lib/store.ts';
 import type { InterestKind, SourceClass } from '@/lib/types.ts';
 import { CONSENT_ITEMS } from '@/lib/copy.ts';
+import { getAuthedUser } from '@/lib/supabase/server.ts';
 
 /**
  * Server Actions。
@@ -137,6 +138,9 @@ export async function editProjectAction(
   const existing = store.projects.find((p) => p.id === projectId);
   if (!existing) return { error: 'プロジェクトが見つかりませんでした。' };
 
+  const user = await getAuthedUser();
+  if (!user || existing.ownerId !== user.id) return { error: 'この操作を行う権限がありません。' };
+
   const rewards = [0, 1, 2]
     .map((i) => ({
       id: existing.rewards[i]?.id ?? `r${i + 1}`,
@@ -180,7 +184,14 @@ export async function editProjectAction(
 /** 掲載申請。自動品質チェックを実行し、pass なら自動公開する */
 export async function submitForCheckAction(formData: FormData): Promise<void> {
   const projectId = String(formData.get('projectId') ?? '');
-  runCheckAndListIfPass(getStore(), projectId);
+  const store = getStore();
+  const existing = store.projects.find((p) => p.id === projectId);
+  if (!existing) notFound();
+
+  const user = await getAuthedUser();
+  if (!user || existing.ownerId !== user.id) notFound();
+
+  runCheckAndListIfPass(store, projectId);
   revalidatePath(`/owner/${projectId}`);
   redirect(`/owner/${projectId}/check`);
 }
@@ -191,12 +202,14 @@ export interface CreateFormState {
 
 /**
  * プロジェクトの新規作成 → 掲載申請 → 自動品質チェックまで一気に行う。
- * 認証が未実装のため、開発中は固定の仮オーナーIDを使う。
  */
 export async function createProjectAction(
   _prev: CreateFormState,
   formData: FormData,
 ): Promise<CreateFormState> {
+  const user = await getAuthedUser();
+  if (!user) return { error: 'ログインが必要です。' };
+
   const title = String(formData.get('title') ?? '');
   if (!title) return { error: 'タイトルを入力してください。' };
 
@@ -210,7 +223,7 @@ export async function createProjectAction(
 
   const store = getStore();
   const project = createProject(store, {
-    ownerId: 'dev-owner',
+    ownerId: user.id,
     title,
     catchcopy: String(formData.get('catchcopy') ?? ''),
     categoryId: String(formData.get('categoryId') ?? 'living'),

@@ -155,6 +155,25 @@ export interface QualityCheckRecord {
   failedItems: string[];
 }
 
+/**
+ * 実行者の操作イベント。ProjectChange（フィールドのbefore/after）とは別に、
+ * 「何が起きたか」を時系列で記録する。人間の管理画面とAIエージェント向けAPIの
+ * 両方から参照する（docs/phase1a/architecture.md への追記予定）。
+ * 追記専用。更新・削除しない。
+ */
+export type OperationEventType =
+  | 'project_created' | 'project_edited' | 'submitted_for_check'
+  | 'quality_check_passed' | 'quality_check_failed' | 'listed' | 'launched';
+
+export interface OperationLog {
+  id: string;
+  projectId: string;
+  actorId: string;
+  eventType: OperationEventType;
+  detail: Record<string, unknown>;
+  occurredAt: string;
+}
+
 export interface AbuseReport {
   id: string;
   projectId: string;

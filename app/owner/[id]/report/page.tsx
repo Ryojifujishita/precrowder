@@ -1,11 +1,10 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { getStore } from '@/lib/store.ts';
 import {
   computeMetrics, rewardBreakdown, sourceBreakdown, signupDistribution, formatYen,
 } from '@/lib/metrics.ts';
 import { GAUGE_NOTE, DETECTION_RULES, DETECTION_CAVEAT, REPORT_NOT_SHOWN } from '@/lib/copy.ts';
 import type { ExcludeReason } from '@/lib/types.ts';
+import { requireOwnedProject } from '@/lib/owner-guard.ts';
 
 /**
  * 需要検証レポート（docs/project-page-spec.md §9）
@@ -27,9 +26,7 @@ const REASON_JA: Record<ExcludeReason, string> = {
 
 export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const store = getStore();
-  const p = store.projects.find((x) => x.id === id);
-  if (!p) notFound();
+  const { store, project: p } = await requireOwnedProject(id);
 
   const m = computeMetrics(p, store.interests, store.views, store.deliveries);
   const rewards = rewardBreakdown(p, store.interests);

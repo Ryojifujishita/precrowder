@@ -1,6 +1,6 @@
 import type {
-  AbuseReport, Impression, Interest, InterestKind, NotificationDelivery, PageView, Project,
-  ProjectChange, QualityCheckRecord, SourceClass, Surface,
+  AbuseReport, Impression, Interest, InterestKind, NotificationDelivery, OperationEventType,
+  OperationLog, PageView, Project, ProjectChange, QualityCheckRecord, SourceClass, Surface,
 } from './types.ts';
 import { PROJECTS, VIEWS, INTERESTS, DELIVERIES } from './data.ts';
 import { runQualityCheck } from './quality.ts';
@@ -27,6 +27,7 @@ export interface Store {
   reports: AbuseReport[];
   qualityChecks: QualityCheckRecord[];
   impressions: Impression[];
+  operationLogs: OperationLog[];
 }
 
 export function createStore(): Store {
@@ -40,6 +41,7 @@ export function createStore(): Store {
     reports: [],
     qualityChecks: [],
     impressions: [],
+    operationLogs: [],
   };
 }
 
@@ -278,6 +280,19 @@ function logChange(store: Store, projectId: string, field: string, before: unkno
   store.changes.push({ projectId, changedAt: new Date().toISOString(), field, before: b, after: a });
 }
 
+/**
+ * 操作イベントを記録する。ProjectChange とは別に「何が起きたか」を追記する。
+ * 呼び出し元（Server Action）で実装漏れが起きないよう、store.ts 内の各操作関数から呼ぶ。
+ */
+function logOperation(
+  store: Store, projectId: string, actorId: string,
+  eventType: OperationEventType, detail: Record<string, unknown> = {},
+): void {
+  store.operationLogs.push({
+    id: newId('op'), projectId, actorId, eventType, detail, occurredAt: new Date().toISOString(),
+  });
+}
+
 export interface EditProjectInput {
   title: string;
   catchcopy: string;
@@ -354,9 +369,13 @@ export function editProject(store: Store, projectId: string, input: EditProjectI
     if (result.verdict !== 'pass') {
       p.status = 'needs_revision';
       p.listedAt = null;
+      logOperation(store, projectId, p.ownerId, 'quality_check_failed', {
+        failedItems: result.failed.map((f) => f.label), trigger: 'edit',
+      });
     }
   }
 
+  logOperation(store, projectId, p.ownerId, 'project_edited');
   return p;
 }
 
@@ -410,6 +429,7 @@ export function createProject(store: Store, input: CreateProjectInput): Project 
     launchedAt: null,
   };
   store.projects.push(project);
+  logOperation(store, id, input.ownerId, 'project_created');
   return project;
 }
 
@@ -429,8 +449,13 @@ export function runCheckAndListIfPass(store: Store, projectId: string): QualityC
   if (result.verdict === 'pass') {
     p.status = 'listed';
     p.listedAt = new Date().toISOString();
-  } else if (p.status === 'submitted') {
-    p.status = 'needs_revision';
+    logOperation(store, projectId, p.ownerId, 'quality_check_passed');
+    logOperation(store, projectId, p.ownerId, 'listed');
+  } else {
+    if (p.status === 'submitted') p.status = 'needs_revision';
+    logOperation(store, projectId, p.ownerId, 'quality_check_failed', {
+      failedItems: result.failed.map((f) => f.label),
+    });
   }
   return record;
 }

@@ -83,6 +83,17 @@ export const DETECTION_RULES: ReadonlyArray<{ text: string; implemented: boolean
 export const DETECTION_CAVEAT =
   'メール認証で保証できるのは、そのメールアドレスを受信できることのみです。同一人物が複数のメールアドレスで登録することは、現時点の仕組みでは検出できません。数字の妥当性は、「登録日時の分布」「流入元の分布」とあわせてご判断ください。';
 
+/** 運用ログのイベント種別ラベル（実行者向け管理画面・AIエージェント向けAPI共通） */
+export const OPERATION_EVENT_LABELS: Record<string, string> = {
+  project_created: 'プロジェクトを作成',
+  project_edited: 'プロジェクトを編集',
+  submitted_for_check: '掲載申請',
+  quality_check_passed: '自動品質チェック：合格',
+  quality_check_failed: '自動品質チェック：要修正',
+  listed: '掲載開始',
+  launched: '本番公開',
+};
+
 /** 掲載機会について（docs/concept.md §8） */
 export const LISTING_OPPORTUNITY_NOTE =
   '掲載が承認されたすべてのプロジェクトが、新着一覧に掲載されます。ただし、表示回数や支援意向が集まることを保証するものではありません。';

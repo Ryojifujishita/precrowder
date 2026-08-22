@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
-import { getStore } from '@/lib/store.ts';
 import { toMarkdown, toPlainText, rewardsToCsv } from '@/lib/export.ts';
+import { requireOwnedProject } from '@/lib/owner-guard.ts';
 
 /**
  * 本番CFへの転記用出力（docs/project-page-spec.md §11）
@@ -9,8 +8,7 @@ import { toMarkdown, toPlainText, rewardsToCsv } from '@/lib/export.ts';
  */
 export default async function ExportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = getStore().projects.find((x) => x.id === id);
-  if (!p) notFound();
+  const { project: p } = await requireOwnedProject(id);
 
   const md = toMarkdown(p);
   const txt = toPlainText(p);
