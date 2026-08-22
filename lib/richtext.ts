@@ -1,7 +1,9 @@
 import { generateText } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Youtube, { getEmbedUrlFromYoutubeUrl } from '@tiptap/extension-youtube';
+import Image from '@tiptap/extension-image';
 import type { StoryKind } from './types.ts';
+import { SUPABASE_URL } from './supabase/env.ts';
 
 /**
  * ストーリー各セクションのリッチコンテンツ（note.com風エディタ）。
@@ -9,10 +11,13 @@ import type { StoryKind } from './types.ts';
  *
  * ★ 4セクション構成・表示順は変えず、セクション"内部"だけをリッチ化する
  *   （docs/project-page-spec.md §1.1「自由レイアウトは提供しない」との両立）。
- * ★ 見出し(H2/H3)・太字・斜体・箇条書き・動画埋め込み(YouTube URL貼り付け)。
+ * ★ 見出し(H2/H3)・太字・斜体・箇条書き・画像・動画埋め込み(YouTube URL貼り付け)。
  *   動画は docs/mvp.md の方針どおりURL埋め込みのみ、ファイルアップロードはしない。
- *   画像アップロードは後続フェーズで追加する。
+ *   画像は app/api/upload-image 経由でSupabase Storageへアップロードする。
  */
+
+/** Supabase Storage の公開URLプレフィックス。画像srcのホワイトリスト検証に使う */
+export const STORAGE_PUBLIC_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/project-images/`;
 export interface RichContent {
   type: 'doc';
   content?: unknown[];
@@ -36,6 +41,7 @@ export const RICHTEXT_EXTENSIONS = [
     height: 360,
     modestBranding: true,
   }),
+  Image.configure({ inline: false }),
 ];
 
 export function isEmptyRichContent(doc: RichContent | null | undefined): boolean {
@@ -108,6 +114,13 @@ function renderNode(node: PMNode): string {
       const height = Number(node.attrs?.height ?? 360);
       return `<div class="story-video"><iframe src="${escapeHtml(embedUrl)}" width="${width}" height="${height}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
     }
+    case 'image': {
+      const src = String(node.attrs?.src ?? '');
+      // 自前のSupabase Storage（project-imagesバケット）以外の画像srcは出力しない
+      if (!src.startsWith(STORAGE_PUBLIC_PREFIX)) return '';
+      const alt = String(node.attrs?.alt ?? '');
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" />`;
+    }
     default:
       // 未知のノード種別は中身だけ通す（許可リスト外のタグを絶対に出さない）
       return children;
@@ -151,6 +164,11 @@ function renderNodeMd(node: PMNode): string {
       return '\n';
     case 'text':
       return renderMarksMd(node.text ?? '', node.marks);
+    case 'image': {
+      const src = String(node.attrs?.src ?? '');
+      const alt = String(node.attrs?.alt ?? '');
+      return `![${alt}](${src})`;
+    }
     case 'youtube': {
       const rawSrc = String(node.attrs?.src ?? '');
       const embedUrl = getEmbedUrlFromYoutubeUrl({ url: rawSrc, nocookie: true });
