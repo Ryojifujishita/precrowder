@@ -158,3 +158,27 @@ pre.out{background:var(--surface2);border:1px solid var(--border);border-radius:
 .verdict.pass{background:var(--accent);color:var(--accent-text)}
 .verdict.rev{background:var(--warn-bg);color:var(--warn-text);border:1px solid var(--warn-border)}
 .verdict.block{background:var(--err-bg);color:var(--err-text);border:1px solid var(--err-border)}
+
+/* note.com風エディタ（app/owner/_components/StoryEditor.tsx） */
+.story-editor{margin-bottom:6px}
+.story-editor-toolbar{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.story-editor-toolbar button{
+  border:1px solid var(--border-strong);background:var(--surface);color:var(--text);
+  border-radius:6px;padding:5px 10px;font-size:.82rem;cursor:pointer;font-family:inherit}
+.story-editor-toolbar button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.story-editor-body{
+  border:1px solid var(--border-strong);border-radius:8px;background:var(--bg);
+  padding:11px 13px;min-height:140px}
+.story-editor-body .ProseMirror{outline:none;font-size:.94rem;line-height:1.8}
+.story-editor-body .ProseMirror h2{font-size:1.08rem;margin:.6em 0 .3em}
+.story-editor-body .ProseMirror h3{font-size:.98rem;margin:.6em 0 .3em}
+.story-editor-body .ProseMirror ul,.story-editor-body .ProseMirror ol{padding-left:1.3em;margin:.4em 0}
+.story-editor-body .ProseMirror p{margin:.4em 0}
+.story-editor-body .ProseMirror p.is-editor-empty:first-child::before{
+  content:attr(data-placeholder);float:left;color:var(--muted);pointer-events:none;height:0}
+
+/* 公開ページのストーリー表示（lib/richtext.ts renderToHtml の出力先） */
+.story h2{font-size:1.05rem;margin:.7em 0 .35em}
+.story h3{font-size:.96rem;margin:.7em 0 .3em}
+.story ul,.story ol{padding-left:1.3em;margin:.4em 0}
+.story p{margin:.5em 0}

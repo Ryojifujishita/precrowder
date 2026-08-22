@@ -1,4 +1,5 @@
 import type { Project, QualityVerdict } from './types.ts';
+import { extractPlainText, isEmptyRichContent } from './richtext.ts';
 
 /**
  * 自動品質チェック（構造化バリデーション12項目）
@@ -33,9 +34,8 @@ export function runQualityCheck(p: Project): QualityResult {
       id: 'required',
       label: '必須項目がすべて入力されている',
       ok: Boolean(
-        p.title && p.catchcopy && p.categoryId && p.cfPlatform &&
-        p.plannedLaunch && p.goalAmount && s.background && s.progress && s.schedule && s.risks,
-      ),
+        p.title && p.catchcopy && p.categoryId && p.cfPlatform && p.plannedLaunch && p.goalAmount,
+      ) && [s.background, s.progress, s.schedule, s.risks].every((x) => !isEmptyRichContent(x)),
     },
     {
       id: 'goal',
@@ -61,7 +61,7 @@ export function runQualityCheck(p: Project): QualityResult {
       id: 'story_length',
       label: `各ストーリーセクションが${MIN_STORY_LENGTH}文字以上ある`,
       ok: [s.background, s.progress, s.schedule, s.risks]
-        .every((x) => (x ?? '').length >= MIN_STORY_LENGTH),
+        .every((x) => extractPlainText(x).length >= MIN_STORY_LENGTH),
     },
     {
       id: 'launch_format',

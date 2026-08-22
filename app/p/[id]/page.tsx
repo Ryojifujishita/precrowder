@@ -8,6 +8,7 @@ import {
   NOTICE_ITEMS, REWARD_LIMIT_NOTE, GAUGE_NOTE, CTA_NOTE, REWARD_PICK_NOTE,
 } from '@/lib/copy.ts';
 import { getOrCreateVisitorKey } from '@/lib/visitor.ts';
+import { renderToHtml } from '@/lib/richtext.ts';
 
 /**
  * プロジェクト詳細（docs/phase1a/screens.md §4.2）
@@ -91,13 +92,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
       {/* 5. 開発ストーリー */}
       <h2>なぜ作るのか</h2>
-      <p>{p.story.background}</p>
+      <div className="story" dangerouslySetInnerHTML={{ __html: renderToHtml(p.story.background) }} />
       <h2>現在の進捗</h2>
-      <p>{p.story.progress}</p>
+      <div className="story" dangerouslySetInnerHTML={{ __html: renderToHtml(p.story.progress) }} />
       <h2>これからのスケジュール</h2>
-      <p>{p.story.schedule}</p>
+      <div className="story" dangerouslySetInnerHTML={{ __html: renderToHtml(p.story.schedule) }} />
       <h2>リスクと課題</h2>
-      <p>{p.story.risks}</p>
+      <div className="story" dangerouslySetInnerHTML={{ __html: renderToHtml(p.story.risks) }} />
 
       {/* 6. リターン */}
       <h2>リターン</h2>

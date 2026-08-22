@@ -7,6 +7,7 @@ import {
 import { computeMetrics } from './metrics.ts';
 import { relatedProjects } from './data.ts';
 import { MIN_STORY_LENGTH } from './quality.ts';
+import { textDoc } from './richtext.ts';
 import type { Store } from './store.ts';
 
 /**
@@ -291,7 +292,7 @@ describe('プロジェクト編集（リターンの整合性）', () => {
 });
 
 describe('運用ログ（AI運用ログ／docs/phase1a への追記予定）', () => {
-  const PASSING_SECTION = 'あ'.repeat(MIN_STORY_LENGTH);
+  const PASSING_SECTION = textDoc('あ'.repeat(MIN_STORY_LENGTH));
   const OWNER = 'owner-op-log-test';
 
   function newProjectInput(overrides: Partial<Parameters<typeof createProject>[1]> = {}) {

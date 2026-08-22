@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { editProjectAction, type EditFormState } from '@/app/actions.ts';
 import { REWARD_LIMIT_NOTE } from '@/lib/copy.ts';
 import type { Category, Project } from '@/lib/types.ts';
+import StoryEditor from '../../_components/StoryEditor.tsx';
 
 const PLATFORMS = ['未定', 'Makuake', 'CAMPFIRE', 'GREEN FUNDING'];
 
@@ -47,17 +48,10 @@ export default function EditForm({ project, categories }: { project: Project; ca
       <h2>開発ストーリー</h2>
       <p className="small muted">各セクション100文字以上。本番CFページへそのまま流用できる粒度で書いてください。</p>
 
-      <label className="f">なぜ作るのか</label>
-      <textarea name="background" required defaultValue={project.story.background} />
-
-      <label className="f">現在の進捗</label>
-      <textarea name="progress" required defaultValue={project.story.progress} />
-
-      <label className="f">これからのスケジュール</label>
-      <textarea name="schedule" required defaultValue={project.story.schedule} />
-
-      <label className="f">リスクと課題</label>
-      <textarea name="risks" required defaultValue={project.story.risks} />
+      <StoryEditor name="background" label="なぜ作るのか" initialContent={project.story.background} />
+      <StoryEditor name="progress" label="現在の進捗" initialContent={project.story.progress} />
+      <StoryEditor name="schedule" label="これからのスケジュール" initialContent={project.story.schedule} />
+      <StoryEditor name="risks" label="リスクと課題" initialContent={project.story.risks} />
 
       <h2>リターン</h2>
       {[0, 1, 2].map((i) => (

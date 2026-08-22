@@ -3,7 +3,9 @@
 import { useActionState } from 'react';
 import { createProjectAction, type CreateFormState } from '@/app/actions.ts';
 import { REWARD_LIMIT_NOTE, OWNER_CONSENT_ITEMS } from '@/lib/copy.ts';
+import { createDefaultStory } from '@/lib/richtext.ts';
 import type { Category } from '@/lib/types.ts';
+import StoryEditor from '../_components/StoryEditor.tsx';
 
 const PLATFORMS = ['未定', 'Makuake', 'CAMPFIRE', 'GREEN FUNDING'];
 
@@ -48,14 +50,10 @@ export default function CreateForm({ categories }: { categories: Category[] }) {
 
       <h2>開発ストーリー</h2>
       <p className="small muted">各セクション100文字以上。本番CFページへそのまま流用できる粒度で書いてください。</p>
-      <label className="f">なぜ作るのか</label>
-      <textarea name="background" required />
-      <label className="f">現在の進捗</label>
-      <textarea name="progress" required />
-      <label className="f">これからのスケジュール</label>
-      <textarea name="schedule" required />
-      <label className="f">リスクと課題</label>
-      <textarea name="risks" required />
+      <StoryEditor name="background" label="なぜ作るのか" initialContent={createDefaultStory('background')} />
+      <StoryEditor name="progress" label="現在の進捗" initialContent={createDefaultStory('progress')} />
+      <StoryEditor name="schedule" label="これからのスケジュール" initialContent={createDefaultStory('schedule')} />
+      <StoryEditor name="risks" label="リスクと課題" initialContent={createDefaultStory('risks')} />
 
       <h2>リターン</h2>
       {[0, 1, 2].map((i) => (

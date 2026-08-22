@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { runQualityCheck, MIN_STORY_LENGTH } from './quality.ts';
 import { PROJECTS } from './data.ts';
+import { textDoc, emptyRichContent } from './richtext.ts';
 import type { Project } from './types.ts';
 
 /**
@@ -27,12 +28,12 @@ describe('自動品質チェック', () => {
 
   /** 各項目が単独で落ちることを確認する */
   const cases: Array<[string, (p: Project) => void]> = [
-    ['required', (p) => { p.story.background = ''; }],
+    ['required', (p) => { p.story.background = emptyRichContent(); }],
     ['goal', (p) => { p.goalAmount = 0; }],
     ['reward_price', (p) => { p.rewards[0].price = 0; }],
     ['reward_qty', (p) => { p.rewards[0].plannedQty = 0; }],
     ['main_image', (p) => { p.mainImageAlt = ''; }],
-    ['story_length', (p) => { p.story.risks = 'あ'.repeat(MIN_STORY_LENGTH - 1); }],
+    ['story_length', (p) => { p.story.risks = textDoc('あ'.repeat(MIN_STORY_LENGTH - 1)); }],
     ['launch_format', (p) => { p.plannedLaunch = '2026-11'; }],
     ['delivery_format', (p) => { p.rewards[0].deliveryMonth = '2027/3'; }],
     ['agree_terms', (p) => { p.agreeTerms = false; }],
@@ -56,7 +57,7 @@ describe('自動品質チェック', () => {
 
   test('ストーリーがちょうど下限文字数なら通る', () => {
     const p = valid();
-    p.story.risks = 'あ'.repeat(MIN_STORY_LENGTH);
+    p.story.risks = textDoc('あ'.repeat(MIN_STORY_LENGTH));
     assert.equal(runQualityCheck(p).verdict, 'pass');
   });
 

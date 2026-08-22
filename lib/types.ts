@@ -46,7 +46,11 @@ export interface Reward {
   archivedAt: string | null;
 }
 
-export type Story = Record<StoryKind, string>;
+/**
+ * ストーリー4セクション。各セクションの中身は RichContent（lib/richtext.ts）。
+ * セクション構成・表示順は固定。セクション内部のみリッチテキストで編集できる。
+ */
+export type Story = Record<StoryKind, import('./richtext.ts').RichContent>;
 
 export interface Project {
   id: string;

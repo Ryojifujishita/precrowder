@@ -10,6 +10,23 @@ import {
 import type { InterestKind, SourceClass } from '@/lib/types.ts';
 import { CONSENT_ITEMS } from '@/lib/copy.ts';
 import { getAuthedUser } from '@/lib/supabase/server.ts';
+import { emptyRichContent, type RichContent } from '@/lib/richtext.ts';
+
+/**
+ * StoryEditor（app/owner/_components/StoryEditor.tsx）が hidden input に
+ * JSON.stringify(editor.getJSON()) を書き込む。ここでパースし直す。
+ * 壊れたJSONが来ても落ちないよう、空のRichContentへフォールバックする。
+ */
+function parseStoryField(formData: FormData, key: string): RichContent {
+  const raw = formData.get(key);
+  if (typeof raw !== 'string' || !raw) return emptyRichContent();
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.type === 'doc' ? parsed : emptyRichContent();
+  } catch {
+    return emptyRichContent();
+  }
+}
 
 /**
  * Server Actions。
@@ -166,10 +183,10 @@ export async function editProjectAction(
     videoUrl: String(formData.get('videoUrl') ?? ''),
     mode: (formData.get('mode') === 'coop' ? 'coop' : 'solo'),
     story: {
-      background: String(formData.get('background') ?? ''),
-      progress: String(formData.get('progress') ?? ''),
-      schedule: String(formData.get('schedule') ?? ''),
-      risks: String(formData.get('risks') ?? ''),
+      background: parseStoryField(formData, 'background'),
+      progress: parseStoryField(formData, 'progress'),
+      schedule: parseStoryField(formData, 'schedule'),
+      risks: parseStoryField(formData, 'risks'),
     },
     rewards,
     insiderEmails,
@@ -234,10 +251,10 @@ export async function createProjectAction(
     videoUrl: String(formData.get('videoUrl') ?? ''),
     mode: (formData.get('mode') === 'coop' ? 'coop' : 'solo'),
     story: {
-      background: String(formData.get('background') ?? ''),
-      progress: String(formData.get('progress') ?? ''),
-      schedule: String(formData.get('schedule') ?? ''),
-      risks: String(formData.get('risks') ?? ''),
+      background: parseStoryField(formData, 'background'),
+      progress: parseStoryField(formData, 'progress'),
+      schedule: parseStoryField(formData, 'schedule'),
+      risks: parseStoryField(formData, 'risks'),
     },
     rewards,
     agreeTerms: formData.get('terms') === 'on',

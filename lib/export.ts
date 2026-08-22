@@ -1,6 +1,7 @@
 import type { Project } from './types.ts';
 import { categoryName } from './data.ts';
 import { formatYen } from './metrics.ts';
+import { renderToMarkdown, extractPlainText } from './richtext.ts';
 
 /**
  * 本番CFへの転記用出力（docs/project-page-spec.md §11）
@@ -23,19 +24,19 @@ export function toMarkdown(p: Project): string {
     '',
     '## なぜ作るのか',
     '',
-    p.story.background,
+    renderToMarkdown(p.story.background),
     '',
     '## 現在の進捗',
     '',
-    p.story.progress,
+    renderToMarkdown(p.story.progress),
     '',
     '## これからのスケジュール',
     '',
-    p.story.schedule,
+    renderToMarkdown(p.story.schedule),
     '',
     '## リスクと課題',
     '',
-    p.story.risks,
+    renderToMarkdown(p.story.risks),
     '',
     '## リターン',
     '',
