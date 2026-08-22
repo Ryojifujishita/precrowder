@@ -321,7 +321,17 @@ export function editProject(store: Store, projectId: string, input: EditProjectI
   p.videoUrl = input.videoUrl;
   p.mode = input.mode;
   p.story = input.story;
-  p.rewards = input.rewards.map((r, i) => ({ ...r, projectId, sortOrder: i, archivedAt: null }));
+  // フォームから外れた既存リターンは削除せずアーカイブする。
+  // 完全に削除すると、そのリターンへ登録済みの支援意向（rewardId参照）が
+  // rewardBreakdown 等から静かに欠落し、需要検証レポートのデータが失われるため。
+  const keptIds = new Set(input.rewards.map((r) => r.id));
+  const archivedExisting = p.rewards
+    .filter((r) => !keptIds.has(r.id) && !r.archivedAt)
+    .map((r) => ({ ...r, archivedAt: new Date().toISOString() }));
+  p.rewards = [
+    ...input.rewards.map((r, i) => ({ ...r, projectId, sortOrder: i, archivedAt: null })),
+    ...archivedExisting,
+  ];
   p.insiderEmails = input.insiderEmails;
 
   // 関係者として申告されたアドレスに一致する既存登録を除外する

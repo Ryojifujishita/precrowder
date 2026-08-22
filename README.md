@@ -98,7 +98,9 @@ lib/
   export.ts             本番CFへの転記用出力（Markdown・テキスト・CSV）
   supabase/             クライアント（env / client / server）
 scripts/
-  check-supabase.mjs    疎通と RLS の自動検証
+  check-supabase.mjs         疎通と RLS の自動検証（29項目）
+  manual-rls-check.mjs       RLS §4.3・4.4・4.6・4.7 の手動検証（11項目）
+  manual-rls-check-metrics.mjs RLS §4.5 集計定義の手動検証（10項目）
 supabase/
   migrations/0001_init.sql   docs/phase1a/schema.sql の写し
 ```
@@ -128,7 +130,7 @@ supabase/
 
 ## テスト
 
-`npm test` で 50 件。`node --test` の TypeScript 直接実行を使っている（追加依存なし）。
+`npm test` で 52 件。`node --test` の TypeScript 直接実行を使っている（追加依存なし）。
 
 - 構造化バリデーション12項目が**それぞれ単独で** `needs_revision` になること
 - 重複登録の拒否／大文字・空白違いの同一視／取消後の再登録

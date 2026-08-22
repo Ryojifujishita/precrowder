@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createStore, register, verify, cancel, recordTransition, abVariant, recordView,
+  createStore, register, verify, cancel, recordTransition, abVariant, recordView, editProject,
 } from './store.ts';
 import { computeMetrics } from './metrics.ts';
 import { relatedProjects } from './data.ts';
@@ -240,5 +240,50 @@ describe('関連案件（docs/concept.md §6）', () => {
       assert.equal(r.status, 'listed');
       assert.notEqual(r.id, P_COOP);
     }
+  });
+});
+
+describe('プロジェクト編集（リターンの整合性）', () => {
+  function editInput(s: Store, overrides: Partial<Parameters<typeof editProject>[2]> = {}) {
+    const p = s.projects.find((x) => x.id === P_COOP)!;
+    return {
+      title: p.title, catchcopy: p.catchcopy, categoryId: p.categoryId, cfPlatform: p.cfPlatform,
+      plannedLaunch: p.plannedLaunch, goalAmount: p.goalAmount, mainImageAlt: p.mainImageAlt,
+      videoUrl: p.videoUrl, mode: p.mode, story: p.story, insiderEmails: [],
+      rewards: p.rewards.map((r) => ({
+        id: r.id, name: r.name, price: r.price, description: r.description,
+        deliveryMonth: r.deliveryMonth, plannedQty: r.plannedQty,
+      })),
+      ...overrides,
+    };
+  }
+
+  test('編集フォームから外れた既存リターンはアーカイブされ、支援意向のrewardId参照が残る', () => {
+    const s = fresh();
+    const before = s.projects.find((x) => x.id === P_COOP)!;
+    const removedId = before.rewards[2].id; // r3
+    const reg = register(s, base({ rewardId: removedId, email: 'kept-ref@example.com' }));
+    assert.equal(reg.ok, true);
+
+    editProject(s, P_COOP, editInput(s, {
+      rewards: before.rewards.slice(0, 2).map((r) => ({
+        id: r.id, name: r.name, price: r.price, description: r.description,
+        deliveryMonth: r.deliveryMonth, plannedQty: r.plannedQty,
+      })),
+    }));
+
+    const after = s.projects.find((x) => x.id === P_COOP)!;
+    const archived = after.rewards.find((r) => r.id === removedId);
+    assert.ok(archived, 'アーカイブされて配列に残っているべき');
+    assert.ok(archived!.archivedAt, 'archivedAt が設定されているべき');
+    // 表示・集計から除外されるが、削除はされていない
+    assert.equal(after.rewards.filter((r) => !r.archivedAt).length, 2);
+  });
+
+  test('編集フォームに残ったリターンは archivedAt が null のまま', () => {
+    const s = fresh();
+    editProject(s, P_COOP, editInput(s));
+    const after = s.projects.find((x) => x.id === P_COOP)!;
+    for (const r of after.rewards) assert.equal(r.archivedAt, null);
   });
 });
