@@ -5,10 +5,11 @@ import { categoryName } from '@/lib/data.ts';
 import { relatedProjectsFrom } from '@/lib/related.ts';
 import { computeMetrics, formatYen } from '@/lib/metrics.ts';
 import {
-  NOTICE_ITEMS, REWARD_LIMIT_NOTE, GAUGE_NOTE, CTA_NOTE, REWARD_PICK_NOTE,
+  NOTICE_ITEMS, REWARD_LIMIT_NOTE, GAUGE_NOTE, CTA_NOTE, REWARD_PICK_NOTE, GAUGE_LABEL_SHORT,
 } from '@/lib/copy.ts';
 import { getOrCreateVisitorKey } from '@/lib/visitor.ts';
 import { renderToHtml } from '@/lib/richtext.ts';
+import { placeholderStyle, placeholderGlyph } from '@/lib/placeholder.ts';
 
 /**
  * プロジェクト詳細（docs/phase1a/screens.md §4.2）
@@ -55,7 +56,9 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <p className="muted">{p.catchcopy}</p>
 
       {/* 3. メイン画像 */}
-      <div className="ph ph-main">{p.mainImageAlt || 'メイン画像'}</div>
+      <div className="ph ph-main" style={placeholderStyle(p.categoryId)}>
+        <span className="ph-glyph">{placeholderGlyph(p.categoryId)}</span>
+      </div>
 
       {/* 4. 現況と主CTA */}
       <div className="status">
@@ -140,15 +143,33 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
           <h2 style={{ border: 0, marginBottom: 5 }}>ほかの公開前プロジェクト</h2>
           <p className="tiny muted">同じカテゴリで、まもなく公開を予定しているプロジェクトです。</p>
           <div className="grid">
-            {related.map((x) => (
-              <Link key={x.id} href={`/p/${x.id}`} className="pcard">
-                <div className="ph">サムネイル</div>
-                <div className="pcard-b">
-                  <p className="pcard-t">{x.title}</p>
-                  <p className="tiny muted">{categoryName(x.categoryId)}</p>
-                </div>
-              </Link>
-            ))}
+            {related.map((x) => {
+              const xIntentRatio = x.showGauge
+                ? computeMetrics(x, store.interests, store.views, store.deliveries).intentRatio
+                : null;
+              return (
+                <Link key={x.id} href={`/p/${x.id}`} className="pcard">
+                  <div className="pcard-media">
+                    <div className="ph" style={placeholderStyle(x.categoryId)}>
+                      <span className="ph-glyph">{placeholderGlyph(x.categoryId)}</span>
+                    </div>
+                    {xIntentRatio !== null && (
+                      <div className="pcard-progress">
+                        <div className="lbl">
+                          <span>{GAUGE_LABEL_SHORT}</span>
+                          <span>{xIntentRatio}%</span>
+                        </div>
+                        <div className="bar"><span style={{ width: `${Math.min(xIntentRatio, 100)}%` }} /></div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="pcard-b">
+                    <p className="pcard-t">{x.title}</p>
+                    <p className="tiny muted">{categoryName(x.categoryId)}</p>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
           <p className="tiny muted" style={{ marginTop: 11 }}>
             ※ 関連案件は主CTAより後、ページ最下部にのみ表示しています。

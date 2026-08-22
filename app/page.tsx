@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { getStore, recordImpression } from '@/lib/store.ts';
 import { categoryName } from '@/lib/data.ts';
-import { isCountableIntent } from '@/lib/metrics.ts';
-import { LISTING_OPPORTUNITY_NOTE } from '@/lib/copy.ts';
+import { isCountableIntent, computeMetrics } from '@/lib/metrics.ts';
+import { LISTING_OPPORTUNITY_NOTE, GAUGE_LABEL_SHORT } from '@/lib/copy.ts';
+import { placeholderStyle, placeholderGlyph } from '@/lib/placeholder.ts';
 import type { Category } from '@/lib/types.ts';
 import { CATEGORIES } from '@/lib/data.ts';
 
@@ -55,9 +56,26 @@ export default async function Home({
         <div className="grid">
           {list.map((p) => {
             const n = store.interests.filter((i) => i.projectId === p.id && isCountableIntent(i)).length;
+            // showGauge な案件のみ意向額ベースの達成率を計算する（それ以外はDOMにも出さない）
+            const intentRatio = p.showGauge
+              ? computeMetrics(p, store.interests, store.views, store.deliveries).intentRatio
+              : null;
             return (
               <Link key={p.id} href={`/p/${p.id}`} className="pcard">
-                <div className="ph">サムネイル</div>
+                <div className="pcard-media">
+                  <div className="ph" style={placeholderStyle(p.categoryId)}>
+                    <span className="ph-glyph">{placeholderGlyph(p.categoryId)}</span>
+                  </div>
+                  {intentRatio !== null && (
+                    <div className="pcard-progress">
+                      <div className="lbl">
+                        <span>{GAUGE_LABEL_SHORT}</span>
+                        <span>{intentRatio}%</span>
+                      </div>
+                      <div className="bar"><span style={{ width: `${Math.min(intentRatio, 100)}%` }} /></div>
+                    </div>
+                  )}
+                </div>
                 <div className="pcard-b">
                   <p className="pcard-t">{p.title}</p>
                   <p className="tiny muted">

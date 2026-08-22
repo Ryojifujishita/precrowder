@@ -22,6 +22,9 @@ export const REWARD_LIMIT_NOTE =
 /** 金額ベースの達成率ゲージの注記（docs/concept.md §7） */
 export const GAUGE_NOTE = 'これは実際の支援金額ではなく、購入意向の集計です。';
 
+/** 一覧カード上の短縮ゲージラベル。文字数制約があるため「意向」の語だけは必ず残す */
+export const GAUGE_LABEL_SHORT = '意向額の達成率';
+
 /** 主CTAの直下 */
 export const CTA_NOTE = 'どちらも購入の申し込みではありません。金銭のやりとりは発生しません。';
 
