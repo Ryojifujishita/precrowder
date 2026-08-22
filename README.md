@@ -56,11 +56,12 @@ $env:Path = "$env:LOCALAPPDATA\nodejs-portable;$env:Path"
 
 ## 現在の状態
 
-**モックデータで動いている。** Supabase のスキーマ適用が済むまでは `lib/data.ts` を読む。
+**案件データはモックで動いている。** 実行者Auth（Supabase Auth）と画像アップロード（Supabase Storage）
+は本番接続、案件データ本体（`projects`等）は `lib/data.ts` ＋ `lib/store.ts` のモックストア。
 
 | 機能 | 状態 |
 |---|---|
-| 新着一覧・カテゴリ絞り込み | 動作 |
+| 新着一覧・カテゴリ絞り込み | 動作。サムネイル上に進捗バーオーバーレイ（`showGauge`時のみ） |
 | プロジェクト詳細 | 動作 |
 | 支援意向登録・「気になる」登録 | 動作 |
 | メール認証（模擬メールボックス） | 動作 |
@@ -68,10 +69,13 @@ $env:Path = "$env:LOCALAPPDATA\nodejs-portable;$env:Path"
 | 公開直前の再確認 | 動作 |
 | CF遷移の計測（`/go/[token]`） | 動作 |
 | 通報フォーム | 動作 |
-| 実行者ダッシュボード | 動作 |
+| 実行者Auth（メール+パスワード）・マイページ | 動作。支援者側は引き続きパスワードレス |
+| 実行者ダッシュボード | 動作。所有者本人のみ閲覧可 |
 | 需要検証レポート | 動作 |
 | 本番CFへの転記用出力 | 動作（Markdown・テキスト・CSV） |
 | プロジェクト作成・編集・自動品質チェック | 動作 |
+| 開発ストーリーのリッチ編集（note.com風） | 動作。見出し・太字・斜体・箇条書き・画像・YouTube動画 |
+| AI運用ログ（管理画面＋API） | 動作 |
 
 ---
 
@@ -80,29 +84,40 @@ $env:Path = "$env:LOCALAPPDATA\nodejs-portable;$env:Path"
 ```
 app/
   actions.ts            Server Actions。interests に触れる処理はすべてここ
-  Steps.tsx             登録の進捗表示
-  page.tsx              新着一覧
-  p/[id]/               詳細・登録・通報
-  sent/[token]/         確認メール（模擬）
-  verify/[token]/       認証 → 完了 → 関連案件
-  i/[token]/            登録の管理・再確認
-  go/[token]/           CF遷移の計測とリダイレクト
-  owner/                実行者ダッシュボード・レポート・転記用出力
+  (auth)/                実行者ログイン・サインアップ（Supabase Auth）
+  api/ops/events/         AIエージェント向け運用ログAPI
+  api/upload-image/       エディタの画像アップロード（Supabase Storage）
+  Steps.tsx              登録の進捗表示
+  page.tsx               新着一覧
+  p/[id]/                詳細・登録・通報
+  sent/[token]/          確認メール（模擬）
+  verify/[token]/        認証 → 完了 → 関連案件
+  i/[token]/             登録の管理・再確認
+  go/[token]/            CF遷移の計測とリダイレクト
+  owner/                 実行者ダッシュボード・レポート・転記用出力・運用ログ・マイページ
+  owner/layout.tsx        認証保護（未ログインは /login へ）
+  owner/_components/      StoryEditor（note.com風エディタ）
 lib/
   copy.ts               ★ 変更してはいけない文言。直書き禁止
   types.ts              ドメイン型（schema.sql に対応）
   quality.ts            構造化バリデーション12項目
   metrics.ts            集計。予測支援額を返す関数を作らない
-  store.ts              登録・認証・取消・A/B。Supabase 接続時はここを差し替える
+  store.ts              登録・認証・取消・A/B・運用ログ。Supabase 接続時はここを差し替える
   data.ts               モックデータ
   export.ts             本番CFへの転記用出力（Markdown・テキスト・CSV）
-  supabase/             クライアント（env / client / server）
+  richtext.ts            RichContent（Tiptap JSON）のHTML/Markdown変換・文字数抽出
+  placeholder.ts          サムネイルのカテゴリ別プレースホルダー
+  owner-guard.ts          /owner/[id]/* の所有者チェック共通処理
+  supabase/              クライアント（env / client / server）。server.ts に実行者Auth用
+                         createServerClient / getAuthedUser を追加
+proxy.ts                 セッションリフレッシュ専任（Next.js 16の旧middleware）
 scripts/
   check-supabase.mjs         疎通と RLS の自動検証（29項目）
   manual-rls-check.mjs       RLS §4.3・4.4・4.6・4.7 の手動検証（11項目）
   manual-rls-check-metrics.mjs RLS §4.5 集計定義の手動検証（10項目）
 supabase/
   migrations/0001_init.sql   docs/phase1a/schema.sql の写し
+  migrations/0003_operation_logs.sql  運用ログテーブル
 ```
 
 ---
@@ -125,12 +140,17 @@ supabase/
 | A/B割当を訪問者単位で固定 | `abVariant()` |
 | 支援者にアカウントを作らせない | フォームに password / username / 住所 / 電話 / SNS連携が無い |
 | メールアドレスを実行者へ渡さない | Supabase 接続後は RLS で担保（`docs/phase1a/rls.md`） |
+| 実行者Authと支援者パスワードレスは別基盤 | `app/(auth)/`（実行者）と登録フォームの `manage_token`（支援者）を分離 |
+| 開発ストーリーは4セクション固定、自由レイアウトにしない | セクション内部のみリッチ化（`lib/richtext.ts`）、セクション追加UIを作らない |
+| 動画は外部URL埋め込みのみ、ファイルアップロードしない | Tiptapの`youtube`ノードのみ許可、動画ファイルの拡張子は`allowed_mime_types`に含めない |
+| 画像・動画の埋め込みsrcをホワイトリスト検証 | `lib/richtext.ts` の `renderToHtml` が自ドメイン・YouTube以外を描画しない |
+| 運用ログAPIから支援者個票を返さない | `app/api/ops/events` は `operationLogs` のみ参照、`interests` に触れない |
 
 ---
 
 ## テスト
 
-`npm test` で 52 件。`node --test` の TypeScript 直接実行を使っている（追加依存なし）。
+`npm test` で 57 件。`node --test` の TypeScript 直接実行を使っている（Tiptap以外は追加依存なし）。
 
 - 構造化バリデーション12項目が**それぞれ単独で** `needs_revision` になること
 - 重複登録の拒否／大文字・空白違いの同一視／取消後の再登録
@@ -150,7 +170,9 @@ supabase/
 |---|---|
 | Project | `jvjqjxongrqcwejrkmgo` |
 | URL | `https://jvjqjxongrqcwejrkmgo.supabase.co` |
-| スキーマ | 適用済み（0001, 0002） |
+| スキーマ | 適用済み（0001, 0002, 0003） |
+| Storage | `project-images` バケット作成済み（`supabase/README.md` 参照） |
+| Auth | Email（メール+パスワード）プロバイダ有効化が必要（実行者ログイン用） |
 
 適用の手順は `supabase/README.md`。
 
