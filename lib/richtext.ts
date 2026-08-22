@@ -1,5 +1,6 @@
 import { generateText } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
+import Youtube, { getEmbedUrlFromYoutubeUrl } from '@tiptap/extension-youtube';
 import type { StoryKind } from './types.ts';
 
 /**
@@ -8,8 +9,9 @@ import type { StoryKind } from './types.ts';
  *
  * ★ 4セクション構成・表示順は変えず、セクション"内部"だけをリッチ化する
  *   （docs/project-page-spec.md §1.1「自由レイアウトは提供しない」との両立）。
- * ★ Phase 1 のスキーマは見出し(H2/H3)・太字・斜体・箇条書きのみ。
- *   画像・動画は後続フェーズで拡張する。
+ * ★ 見出し(H2/H3)・太字・斜体・箇条書き・動画埋め込み(YouTube URL貼り付け)。
+ *   動画は docs/mvp.md の方針どおりURL埋め込みのみ、ファイルアップロードはしない。
+ *   画像アップロードは後続フェーズで追加する。
  */
 export interface RichContent {
   type: 'doc';
@@ -19,13 +21,20 @@ export interface RichContent {
 /** エディタ・表示側・quality.ts が共有するスキーマ定義。3箇所で食い違わせない */
 export const RICHTEXT_EXTENSIONS = [
   StarterKit.configure({
-    // Phase 1 のスコープ外（後続フェーズで検討）
+    // スコープ外（必要になれば後続フェーズで検討）
     blockquote: false,
     strike: false,
     code: false,
     codeBlock: false,
     horizontalRule: false,
     heading: { levels: [2, 3] },
+  }),
+  Youtube.configure({
+    // youtube-nocookie.com を使い、視聴前のトラッキングを減らす
+    nocookie: true,
+    width: 640,
+    height: 360,
+    modestBranding: true,
   }),
 ];
 
@@ -88,6 +97,17 @@ function renderNode(node: PMNode): string {
       return '<br/>';
     case 'text':
       return renderMarks(node.text ?? '', node.marks);
+    case 'youtube': {
+      // watch/youtu.be/embed のどの形式で保存されていても埋め込みURLへ正規化する
+      // （setYoutubeVideo コマンドは正規化前のURLをそのまま attrs.src に保存するため）
+      const rawSrc = String(node.attrs?.src ?? '');
+      const embedUrl = getEmbedUrlFromYoutubeUrl({ url: rawSrc, nocookie: true });
+      // 埋め込み元をYouTube(-nocookie)ドメインのみに限定する（保存データの直接改ざんに備えた防御）
+      if (!embedUrl || !/^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\//.test(embedUrl)) return '';
+      const width = Number(node.attrs?.width ?? 640);
+      const height = Number(node.attrs?.height ?? 360);
+      return `<div class="story-video"><iframe src="${escapeHtml(embedUrl)}" width="${width}" height="${height}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+    }
     default:
       // 未知のノード種別は中身だけ通す（許可リスト外のタグを絶対に出さない）
       return children;
@@ -131,6 +151,12 @@ function renderNodeMd(node: PMNode): string {
       return '\n';
     case 'text':
       return renderMarksMd(node.text ?? '', node.marks);
+    case 'youtube': {
+      const rawSrc = String(node.attrs?.src ?? '');
+      const embedUrl = getEmbedUrlFromYoutubeUrl({ url: rawSrc, nocookie: true });
+      const id = embedUrl?.match(/\/embed\/([^/?]+)/)?.[1];
+      return id ? `[動画: https://www.youtube.com/watch?v=${id}]` : '';
+    }
     default:
       return (node.content ?? []).map(renderNodeMd).join('');
   }

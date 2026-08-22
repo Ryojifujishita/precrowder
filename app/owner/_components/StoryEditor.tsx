@@ -50,6 +50,10 @@ export default function StoryEditor({
             onClick={() => editor.chain().focus().toggleBulletList().run()}>・箇条書き</button>
           <button type="button" className={editor.isActive('orderedList') ? 'on' : ''}
             onClick={() => editor.chain().focus().toggleOrderedList().run()}>1. 番号付き</button>
+          <button type="button" onClick={() => {
+            const url = window.prompt('YouTubeの動画URLを貼り付けてください');
+            if (url) editor.commands.setYoutubeVideo({ src: url });
+          }}>▶ 動画を埋め込む</button>
         </div>
       )}
 

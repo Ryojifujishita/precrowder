@@ -182,3 +182,7 @@ pre.out{background:var(--surface2);border:1px solid var(--border);border-radius:
 .story h3{font-size:.96rem;margin:.7em 0 .3em}
 .story ul,.story ol{padding-left:1.3em;margin:.4em 0}
 .story p{margin:.5em 0}
+.story-video{position:relative;width:100%;max-width:640px;aspect-ratio:16/9;margin:.7em 0}
+.story-video iframe{width:100%;height:100%;border:0;border-radius:8px}
+.story-editor-body .ProseMirror div[data-youtube-video]{max-width:100%;margin:.6em 0}
+.story-editor-body .ProseMirror div[data-youtube-video] iframe{width:100%;aspect-ratio:16/9;height:auto;border-radius:8px}
